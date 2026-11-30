@@ -23,6 +23,10 @@ Please add your changelog entry under this comment in the correct category (Secu
   provider config now take effect. Previously they were silently overridden by the defaults.
   Environment variables still take precedence over YAML. (#520)
 
+### Removed
+
+* Remove the unused internal `sync` package (dead code, not referenced anywhere)
+
 ## [1.6.37] - 2026-11-06
 
 ### Added
