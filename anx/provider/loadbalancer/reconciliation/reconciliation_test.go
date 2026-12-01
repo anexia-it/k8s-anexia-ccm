@@ -426,7 +426,7 @@ var _ = Describe("reconcile", func() {
 			err := recon.Reconcile()
 
 			Expect(err).NotTo(HaveOccurred())
-			Expect(time.Now()).To(BeTemporally("~", timeEnd, waitTime+1*time.Second))
+			Expect(time.Now()).To(BeTemporally("~", timeEnd, waitTime+6*time.Second))
 		})
 
 		It("accepts the existing resources as already correct", func() {

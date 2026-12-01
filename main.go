@@ -3,10 +3,8 @@ package main
 import (
 	"context"
 	"fmt"
-	"math/rand"
 	"os"
 	"strings"
-	"time"
 
 	"github.com/anexia-it/k8s-anexia-ccm/anx/provider/configuration"
 	"github.com/go-logr/logr"
@@ -35,20 +33,19 @@ const (
 )
 
 func main() {
-	rand.New(rand.NewSource(time.Now().UnixNano()))
-
 	pflag.CommandLine.SetNormalizeFunc(cliflag.WordSepNormalizeFunc)
 
 	ccmOptions, err := configuration.GetManagerOptions()
+	if err != nil {
+		klog.Fatalf("unable to initialize command options: %v", err)
+	}
+
 	if _, isSet := os.LookupEnv("DEBUG_DISABLE_LEADER_ELECTION"); isSet {
 		ccmOptions.Generic.LeaderElection = config.LeaderElectionConfiguration{LeaderElect: false}
 	}
 	allowedPaths := append(ccmOptions.Authorization.AlwaysAllowPaths, "metrics")
 	ccmOptions.Authorization.AlwaysAllowPaths = allowedPaths
 	ccmOptions.SecureServing.BindPort = 8080
-	if err != nil {
-		klog.Fatalf("unable to initialize command options: %v", err)
-	}
 
 	controllerInitializers := app.DefaultInitFuncConstructors
 

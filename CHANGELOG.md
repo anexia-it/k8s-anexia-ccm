@@ -13,6 +13,7 @@ Please add your changelog entry under this comment in the correct category (Secu
 
 ### Fixed
 
+* Exit cleanly when the cloud controller manager options cannot be initialized instead of panicking
 * Avoid duplicate instance matches for nodes with multiple internal IPs and skip failed VM details lookups (#505)
 * InstanceExists() no longer queries VM info with an empty identifier and surfaces VM lookup errors (#502)
 * fix(lbaas): drain ObjectChannel on error to stop goroutine leak (#519)
