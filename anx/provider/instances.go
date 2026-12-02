@@ -34,7 +34,7 @@ func (i *instanceManager) NodeAddressesByProviderID(ctx context.Context, provide
 	if providerID == "" {
 		return nil, errors.New("empty providerId is not allowed")
 	}
-	info, err := i.VSphere().Info().Get(ctx, providerID)
+	info, err := i.VSphere().Info().Get(ctx, strings.TrimPrefix(providerID, configuration.CloudProviderScheme))
 	if err != nil {
 		return nil, fmt.Errorf("could not get vm info: %w", err)
 	}
@@ -134,7 +134,7 @@ func (i *instanceManager) InstanceMetadata(ctx context.Context, node *v1.Node) (
 	}
 
 	return &cloudprovider.InstanceMetadata{
-		ProviderID:    providerID,
+		ProviderID:    configuration.CloudProviderScheme + providerID,
 		InstanceType:  instanceType(info),
 		NodeAddresses: nodeAddresses,
 		Zone:          info.LocationCode,

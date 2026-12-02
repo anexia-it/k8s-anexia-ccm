@@ -61,7 +61,7 @@ func TestFetchingID(t *testing.T) {
 
 		nodeIdentifier := randomNodeIdentifier()
 		providerId, err := manager.InstanceIDByNode(ctx, &v1.Node{
-			Spec: v1.NodeSpec{ProviderID: fmt.Sprintf("%s%s", configuration.CloudProviderScheme, nodeIdentifier)},
+			Spec: v1.NodeSpec{ProviderID: configuration.CloudProviderScheme + nodeIdentifier},
 		})
 
 		require.NoError(t, err)
@@ -565,6 +565,38 @@ func TestInstanceTypeFromInfo(t *testing.T) {
 
 }
 
+func TestNodeAddressesByProviderID(t *testing.T) {
+	t.Parallel()
+	ctx := context.Background()
+	identifier := randomNodeIdentifier()
+
+	t.Run("ProviderIDWithoutScheme", func(t *testing.T) {
+		t.Parallel()
+		provider := tUtils.GetMockedAnxProvider()
+		provider.InfoMock.On("Get", ctx, identifier).Return(info.Info{
+			Network: []info.Network{{IPv4: []string{"10.0.0.1"}}},
+		}, nil)
+		manager := instanceManager{Provider: provider}
+
+		addresses, err := manager.NodeAddressesByProviderID(ctx, identifier)
+		require.NoError(t, err)
+		require.Equal(t, []v1.NodeAddress{{Type: v1.NodeInternalIP, Address: "10.0.0.1"}}, addresses)
+	})
+
+	t.Run("ProviderIDWithScheme", func(t *testing.T) {
+		t.Parallel()
+		provider := tUtils.GetMockedAnxProvider()
+		provider.InfoMock.On("Get", ctx, identifier).Return(info.Info{
+			Network: []info.Network{{IPv4: []string{"10.0.0.1"}}},
+		}, nil)
+		manager := instanceManager{Provider: provider}
+
+		addresses, err := manager.NodeAddressesByProviderID(ctx, configuration.CloudProviderScheme+identifier)
+		require.NoError(t, err)
+		require.Equal(t, []v1.NodeAddress{{Type: v1.NodeInternalIP, Address: "10.0.0.1"}}, addresses)
+	})
+}
+
 func TestInstanceMetadata(t *testing.T) {
 	t.Parallel()
 	ctx := context.Background()
@@ -592,6 +624,7 @@ func TestInstanceMetadata(t *testing.T) {
 		require.Equal(t, metadata.InstanceType, "C5-M4")
 		require.Equal(t, metadata.Zone, "AT04")
 		require.Equal(t, metadata.Region, "AT")
+		require.Equal(t, configuration.CloudProviderScheme+identifier, metadata.ProviderID)
 		require.Len(t, metadata.NodeAddresses, 1)
 		require.Equal(t, metadata.NodeAddresses[0].Address, "10.0.0.1")
 		require.Equal(t, string(metadata.NodeAddresses[0].Type), "InternalIP")
@@ -621,6 +654,7 @@ func TestInstanceMetadata(t *testing.T) {
 		require.Equal(t, metadata.InstanceType, "C5-M4")
 		require.Equal(t, metadata.Zone, "AT04")
 		require.Equal(t, metadata.Region, "AT")
+		require.Equal(t, configuration.CloudProviderScheme+identifier, metadata.ProviderID)
 		require.Len(t, metadata.NodeAddresses, 1)
 		require.Equal(t, metadata.NodeAddresses[0].Address, "10.0.0.1")
 		require.Equal(t, string(metadata.NodeAddresses[0].Type), "InternalIP")

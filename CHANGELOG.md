@@ -23,6 +23,8 @@ Please add your changelog entry under this comment in the correct category (Secu
 * BREAKING: YAML values for `autoDiscoveryTagPrefix` and `loadBalancerBackoffSteps` in the
   provider config now take effect. Previously they were silently overridden by the defaults.
   Environment variables still take precedence over YAML. (#520)
+* Nodes registered by this CCM now get `anexia://<id>` as their `spec.providerID`. Existing nodes
+  with a raw provider ID keep working (both forms are accepted when resolving instances).
 
 ### Removed
 
