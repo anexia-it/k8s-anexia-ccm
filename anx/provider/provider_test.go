@@ -8,6 +8,7 @@ import (
 	"net/http"
 	"net/http/httptest"
 	"os"
+	"strings"
 	"testing"
 
 	"github.com/anexia-it/k8s-anexia-ccm/anx/provider/configuration"
@@ -126,6 +127,10 @@ var _ = Describe("Initialization", func() {
 var _ = Describe("Config", func() {
 	It("should test provider schema", func() {
 		Expect(fmt.Sprintf("%s://", configuration.CloudProviderName)).To(Equal(configuration.CloudProviderScheme))
+
+		Expect(configuration.CloudProviderScheme).To(ContainSubstring(configuration.CloudProviderName))
+		Expect(configuration.CloudProviderScheme).To(ContainSubstring("://"))
+		Expect(configuration.CloudProviderScheme).To(Equal(strings.TrimSpace(configuration.CloudProviderScheme)))
 	})
 
 	It("should test provider config", func() {
