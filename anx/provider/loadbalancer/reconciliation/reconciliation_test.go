@@ -45,7 +45,7 @@ func (a *progressingBackendAPI) Get(ctx context.Context, o types.IdentifiedObjec
 			return nil
 		}
 		backend.State = lbaasv1.Deployed
-		a.API.FakeExisting(backend, a.tag)
+		a.FakeExisting(backend, a.tag)
 	}
 	return nil
 }
