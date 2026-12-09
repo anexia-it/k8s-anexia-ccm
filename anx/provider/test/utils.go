@@ -1,8 +1,6 @@
 package test
 
 import (
-	"fmt"
-
 	dto "github.com/prometheus/client_model/go"
 
 	"github.com/anexia-it/k8s-anexia-ccm/anx/provider/configuration"
@@ -129,7 +127,7 @@ func (m MockedProvider) Config() *configuration.ProviderConfig {
 func ProviderManagedNode(identifier string) v1.Node {
 	return v1.Node{
 		Spec: v1.NodeSpec{
-			ProviderID: fmt.Sprintf("%s%s", configuration.CloudProviderScheme, identifier),
+			ProviderID: configuration.CloudProviderScheme + identifier,
 		},
 	}
 }
