@@ -10,8 +10,9 @@ jobs:
       - name: Set up Go
         uses: actions/setup-go@v7
         with:
-          go-version: 'stable'
-          check-latest: 'true'
+          # Reads the exact build toolchain from go.mod's `toolchain` directive
+          # (falls back to the `go` floor), so go.mod is the single source of truth.
+          go-version-file: go.mod
 
       - name: Check code format
         run: |
@@ -36,4 +37,3 @@ jobs:
           reporter: github-pr-review
           level: info
           filter_mode: file
-

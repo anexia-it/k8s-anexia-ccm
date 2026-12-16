@@ -1,0 +1,94 @@
+name: Update Go version
+
+on:
+  schedule:
+    # Weekly: Monday 06:00 UTC
+    - cron: '0 6 * * 1'
+  workflow_dispatch: {}
+
+permissions:
+  contents: write
+  pull-requests: write
+
+concurrency:
+  group: update-go-version
+  cancel-in-progress: true
+
+jobs:
+  update:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Get latest stable Go version
+        id: go
+        run: |
+          # go.dev/VERSION?m=text reports the current stable release, e.g. "go1.27.5".
+          latest="$(curl -fsSL 'https://go.dev/VERSION?m=text' | head -n1 | tr -d '[:space:]')"
+          latest="${latest#go}"
+          if [[ "$latest" =~ ^[0-9]+\.[0-9]+(\.[0-9]+)?$ ]]; then
+            echo "Latest stable Go: ${latest}"
+            echo "version=${latest}" >> "$GITHUB_OUTPUT"
+          else
+            # e.g. "1.28rc1" during a release-candidate window: never propose pre-releases.
+            # fall back to the currently pinned toolchain (or `go` floor) in go.mod
+            # so the comparison below reports "no change".
+            echo "Skipping non-stable candidate '${latest}'"
+            current="$(sed -n 's/^toolchain[[:space:]]*go\?//p' go.mod | tr -d '[:space:]')"
+            : "${current:=$(sed -n 's/^go[[:space:]]*//p' go.mod | tr -d '[:space:]')}"
+            echo "version=${current}" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Compare with current go.mod toolchain
+        id: compare
+        run: |
+          current="$(sed -n 's/^toolchain[[:space:]]*go\?//p' go.mod | tr -d '[:space:]')"
+          : "${current:=$(sed -n 's/^go[[:space:]]*//p' go.mod | tr -d '[:space:]')}"
+          new="${{ steps.go.outputs.version }}"
+          if [ "$current" = "$new" ]; then
+            echo "Already on latest stable Go: ${current}"
+            echo "changed=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "New stable Go available: ${current} -> ${new}"
+            echo "changed=true" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Update go.mod toolchain directive
+        if: steps.compare.outputs.changed == 'true'
+        run: |
+          # Pin the exact build toolchain to the latest stable release, e.g.
+          #   toolchain go1.28.0
+          # The `go` floor is intentionally left untouched: it is the minimum
+          # allowed Go version and only rises when a dependency requires it
+          # (which dependabot then handles).
+          if grep -q '^toolchain' go.mod; then
+            sed -i "s/^toolchain .*$/toolchain go${{ steps.go.outputs.version }}/" go.mod
+          else
+            sed -i "/^go [0-9]/i toolchain go${{ steps.go.outputs.version }}" go.mod
+          fi
+
+      - name: Update Dockerfile GO_VERSION
+        if: steps.compare.outputs.changed == 'true'
+        run: sed -i "s/^ARG GO_VERSION=[0-9][0-9.]*$/ARG GO_VERSION=${{ steps.go.outputs.version }}/" Dockerfile
+
+      - name: Create Pull Request
+        if: steps.compare.outputs.changed == 'true'
+        uses: peter-evans/create-pull-request@v6
+        with:
+          token: ${{ secrets.GITHUB_TOKEN }}
+          # Only commit the Go-version related files (avoids unrelated working-tree changes).
+          add-paths: |
+            go.mod
+            Dockerfile
+          commit-message: "build: bump Go toolchain to ${{ steps.go.outputs.version }}"
+          branch: ci/bump-go-${{ steps.go.outputs.version }}
+          delete-branch: true
+          title: "Bump Go toolchain to ${{ steps.go.outputs.version }}"
+          body: |
+            Updates the Go build toolchain used for building, testing, linting, and the container image to **Go ${{ steps.go.outputs.version }}** (latest stable).
+
+            Changed files:
+            - `go.mod` (`toolchain` directive)
+            - `Dockerfile` (`ARG GO_VERSION`)
+
+            The `go` floor stays untouched; it only rises when a dependency requires a newer Go.
