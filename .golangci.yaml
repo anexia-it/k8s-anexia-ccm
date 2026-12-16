@@ -1,0 +1,26 @@
+# golangci-lint configuration (v2 format)
+# Docs: https://golangci-lint.run/usage/configuration/
+#
+# This mirrors the linters run in CI (.github/workflows/pull-request.yml) so that
+# everything checked there can also be checked locally via pre-commit.
+version: "2"
+
+run:
+  timeout: 5m
+
+linters:
+  # Standard set: errcheck, govet, ineffassign, staticcheck, unused
+  # (same set golangci-lint uses when no config file is present).
+  default: standard
+  # enable:
+    # This project uses ginkgo/gomega, enforce its idioms.
+    # - ginkgolinter
+    # Catch typos in comments and strings.
+    # - misspell
+  exclusions:
+    generated: lax
+
+formatters:
+  enable:
+    # Mirrors the `go fmt ./...` check in CI.
+    - gofmt

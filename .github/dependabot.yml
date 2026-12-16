@@ -26,3 +26,10 @@ updates:
       interval: "monthly"
     reviewers:
       - 'anexia/system-engineering'
+
+  - package-ecosystem: "pre-commit"
+    directory: "/"
+    schedule:
+      interval: "weekly"
+    reviewers:
+      - 'anexia/system-engineering'

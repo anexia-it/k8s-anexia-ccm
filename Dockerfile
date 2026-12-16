@@ -1,4 +1,6 @@
-FROM golang:1.27.5 as builder
+# Keep in sync with .go-version; CI overrides it via --build-arg with the .go-version value.
+ARG GO_VERSION=1.27.5
+FROM golang:${GO_VERSION} as builder
 ARG version="v0.0.0-unreleased"
 WORKDIR /go/src/github.com/github.com/anexia-it/k8s-anexia-ccm
 COPY go.sum go.mod ./
