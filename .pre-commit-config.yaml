@@ -1,0 +1,97 @@
+# See https://pre-commit.com for more information
+# See https://pre-commit.com/hooks.html for more hooks
+#
+# These hooks mirror the checks done by CI in `.github/workflows/pull-request.yml`
+# so that every PR check can also be run locally:
+#   - Check code format        -> go-fmt (gofmt, same check as `go fmt ./...`)
+#   - Run golangci-lint        -> golangci-lint-full / golangci-lint-config-verify
+#   - Run govulncheck          -> govulncheck (make vulncheck)
+#   - Run unit tests           -> go-test (make test)
+#   - review-docker (hadolint) -> hadolint
+#   - Verify go.mod floor vs .go-version -> check-go-version (hack/check-go-version.sh)
+#
+# Install once with `pre-commit install`; run on everything with `pre-commit run --all-files`.
+# If a hook is giving you a hard time, you can skip it for a single commit with
+# `SKIP=<hook-id> git commit ...` (see the pre-commit docs).
+repos:
+  # ── General file hygiene ──────────────────────────────────────────
+  - repo: https://github.com/pre-commit/pre-commit-hooks
+    rev: v6.0.0
+    hooks:
+      - id: trailing-whitespace
+      - id: end-of-file-fixer
+      - id: check-yaml
+        # Helm templates contain Go template syntax that is not valid YAML.
+        exclude: '^chart/templates/'
+      - id: check-json
+      - id: check-merge-conflict
+      - id: check-added-large-files
+
+  # ── golangci-lint (uses .golangci.yaml, same as the CI step) ─────
+  # Keep this rev new enough that its embedded Go satisfies go.mod's `go`
+  # directive: golangci-lint v2 runs with GOTOOLCHAIN=local, so a Go patch
+  # bump in go.mod requires a matching (or newer) golangci-lint release.
+  - repo: https://github.com/golangci/golangci-lint
+    rev: v2.16.0
+    hooks:
+      # Lints the whole repository (like CI) and auto-fixes what it can.
+      - id: golangci-lint-full
+      # Validates .golangci.yaml whenever it changes.
+      - id: golangci-lint-config-verify
+
+  # ── hadolint for the Dockerfile (matches the review-docker CI job) ─
+  # Note: needs the `hadolint` binary on PATH.
+  - repo: https://github.com/hadolint/hadolint
+    rev: v2.15.1
+    hooks:
+      - id: hadolint
+
+  # ── Local hooks: run the exact commands CI runs (via the Makefile), ──
+  # so there is a single source of truth. Requires `go` and `make` on PATH.
+  - repo: local
+    hooks:
+      # Mirrors the "Check code format" step: runs the exact same commands as CI
+      # (`go fmt ./...` + `git diff --exit-code`), so it can't disagree with CI.
+      # Pinned to the exact .go-version toolchain via GOTOOLCHAIN, so this check
+      # behaves identically regardless of what Go the developer has installed.
+      # Note: auto-formats files in place; if anything changed, the commit is
+      # blocked and you re-stage the now-formatted files.
+      - id: go-fmt
+        name: Check code format (go fmt ./...)
+        description: Mirrors the `go fmt ./...` + `git diff --exit-code` check in the PR workflow, pinned to the .go-version toolchain
+        entry: bash -c 'export GOTOOLCHAIN="go$(cat .go-version)"; go fmt ./... && git diff --exit-code || { echo "The files in this repo are not properly formatted - go fmt made changes. Stage them (git add) and commit again."; exit 1; }'
+        language: system
+        pass_filenames: false
+        files: '\.go$'
+
+      # Mirrors the "Run govulncheck" step: `make vulncheck`, pinned to the
+      # exact .go-version toolchain via GOTOOLCHAIN (same guarantee as go-fmt).
+      - id: govulncheck
+        name: govulncheck (make vulncheck)
+        description: Mirrors the `Run govulncheck` step in the PR workflow, pinned to the .go-version toolchain
+        entry: bash -c 'export GOTOOLCHAIN="go$(cat .go-version)"; make vulncheck'
+        language: system
+        pass_filenames: false
+        files: '(^go\.(mod|sum)$|\.go$)'
+
+      # Mirrors the "Run unit tests" step: `make test`, pinned to the exact
+      # .go-version toolchain via GOTOOLCHAIN (same guarantee as go-fmt).
+      - id: go-test
+        name: Run unit tests (make test)
+        description: Mirrors the `Run unit tests` step in the PR workflow, pinned to the .go-version toolchain
+        entry: bash -c 'export GOTOOLCHAIN="go$(cat .go-version)"; make test'
+        language: system
+        pass_filenames: false
+        files: '(^go\.(mod|sum)$|\.go$)'
+
+      # Mirrors the "Verify go.mod floor is not newer than .go-version"
+      # step in the CI workflows, via hack/check-go-version.sh.
+      # Runs on every commit (like CI on every push), not just when go.mod
+      # or .go-version change, so a version bump can't slip through.
+      - id: check-go-version
+        name: Verify Go versions (go.mod vs .go-version)
+        description: Fails if the go.mod 'go' directive is newer than the .go-version toolchain
+        entry: hack/check-go-version.sh
+        language: script
+        pass_filenames: false
+        always_run: true

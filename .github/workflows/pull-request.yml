@@ -7,11 +7,13 @@ jobs:
       - name: Check out code into the Go module directory
         uses: actions/checkout@v7
 
+      - name: Verify go.mod floor is not newer than .go-version
+        run: hack/check-go-version.sh
+
       - name: Set up Go
         uses: actions/setup-go@v7
         with:
-          go-version: 'stable'
-          check-latest: 'true'
+          go-version-file: .go-version
 
       - name: Check code format
         run: |

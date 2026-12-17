@@ -6,7 +6,7 @@ log() {
 
 check_dependencies() {
     if [ -z "$KKP_HUMAN_READABLE_NAME" ]; then
-        log "Please configure your cluster via its KKP_HUMAN_READABLE_NAME. For an Anexia Kubernetes Service cluster, that's its name in the Engine"
+ "Please configure your cluster via its KKP_HUMAN_READABLE_NAME. For an Anexia Kubernetes Service cluster, that's its name in the Engine"
         exit 1
     fi
 

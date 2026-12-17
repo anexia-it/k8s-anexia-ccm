@@ -10,9 +10,12 @@ jobs:
     steps:
       - uses: actions/checkout@v7
 
+      - name: Verify go.mod floor is not newer than .go-version
+        run: hack/check-go-version.sh
+
       - uses: actions/setup-go@v7
         with:
-          go-version: 'stable'
+          go-version-file: .go-version
 
       - name: Run tests with coverage
         run: |
@@ -49,11 +52,17 @@ jobs:
             type=semver,pattern={{major}}.{{minor}}
             type=semver,pattern={{major}}
             type=sha
+      - name: Resolve Go version from .go-version
+        id: go
+        run: echo "version=$(cat .go-version)" >> "$GITHUB_OUTPUT"
+
       - name: Build Docker Image
         uses: docker/build-push-action@v7
         with:
           push: true
-          build-args: version=${{ github.ref_type == 'tag' && github.ref_name || github.sha }}
+          build-args: |
+            GO_VERSION=${{ steps.go.outputs.version }}
+            version=${{ github.ref_type == 'tag' && github.ref_name || github.sha }}
           tags: |
             ${{ steps.meta.outputs.tags }}
 
