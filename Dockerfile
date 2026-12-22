@@ -1,4 +1,7 @@
-FROM golang:1.27.5 AS builder
+# Keep in sync with the `toolchain` directive in go.mod; CI overrides it via
+# --build-arg with the version resolved from go.mod. This default is for local builds.
+ARG GO_VERSION=1.27.5
+FROM golang:${GO_VERSION} AS builder
 ARG version="v0.0.0-unreleased"
 WORKDIR /go/src/github.com/github.com/anexia-it/k8s-anexia-ccm
 COPY go.sum go.mod ./

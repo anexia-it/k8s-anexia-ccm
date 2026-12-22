@@ -3,7 +3,7 @@
 docs/build
 local-config.yaml
 k8s-anexia-ccm
-.envrc
+.env
 _anxkube-dev
 coverage.out
 coverage.html

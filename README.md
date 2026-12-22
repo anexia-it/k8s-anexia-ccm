@@ -5,7 +5,13 @@
 
 ## Development quickstart
 
-Requires a Go (>= 1.18) toolchain and `make`. For compiling and testing, use the `make` targets
+*Prerequisites*:
+- optional: [pre-commit hooks](https://pre-commit.com/)
+  - `pre-commit install` and also install [hadolint](https://github.com/hadolint/hadolint)
+- current stable go toolchain (>= 1.27.5)
+- make
+
+For compiling and testing, use the `make` targets
 `k8s-anexia-ccm` (default target) and `test`. Targets for running and interactive debugging are
 `run` and `debug`, but you need some more setup first:
 
@@ -32,4 +38,3 @@ configured through environment variables:
 * `LOG_LEVEL`: numeric klog verbosity, where `0` is the default and higher values enable more detailed logs
 
 Explicit command-line flags take precedence over their environment-variable equivalents.
-

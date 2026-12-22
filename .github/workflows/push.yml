@@ -12,7 +12,9 @@ jobs:
 
       - uses: actions/setup-go@v7
         with:
-          go-version: 'stable'
+          # Reads the exact build toolchain from go.mod's `toolchain` directive
+          # (falls back to the `go` floor), so go.mod is the single source of truth.
+          go-version-file: go.mod
 
       - name: Run tests with coverage
         run: |
@@ -49,11 +51,21 @@ jobs:
             type=semver,pattern={{major}}.{{minor}}
             type=semver,pattern={{major}}
             type=sha
+      - name: Resolve Go version from go.mod
+        id: go
+        run: |
+          # Prefer the exact build toolchain; fall back to the `go` floor.
+          version="$(sed -n 's/^toolchain[[:space:]]*go\?//p' go.mod | tr -d '[:space:]')"
+          : "${version:=$(sed -n 's/^go[[:space:]]*//p' go.mod | tr -d '[:space:]')}"
+          echo "version=${version}" >> "$GITHUB_OUTPUT"
+
       - name: Build Docker Image
         uses: docker/build-push-action@v7
         with:
           push: true
-          build-args: version=${{ github.ref_type == 'tag' && github.ref_name || github.sha }}
+          build-args: |
+            GO_VERSION=${{ steps.go.outputs.version }}
+            version=${{ github.ref_type == 'tag' && github.ref_name || github.sha }}
           tags: |
             ${{ steps.meta.outputs.tags }}
 

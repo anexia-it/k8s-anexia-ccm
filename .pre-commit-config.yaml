@@ -1,0 +1,69 @@
+# See https://pre-commit.com for more information
+# See https://pre-commit.com/hooks.html for more hooks
+#
+# These hooks mirror the checks done by CI in `.github/workflows/pull-request.yml`
+# so that every PR check can also be run locally:
+#   - Check code format        -> go-fmt (gofmt, same check as `go fmt ./...`)
+#   - Run golangci-lint        -> golangci-lint-full / golangci-lint-config-verify
+#   - Run govulncheck          -> govulncheck (make vulncheck)
+#   - Run unit tests           -> go-test (make test)
+#   - review-docker (hadolint) -> hadolint
+# Install once with `pre-commit install`; run on everything with `pre-commit run --all-files`.
+# If a hook is giving you a hard time, you can skip it for a single commit with
+# `SKIP=<hook-id> git commit ...` (see the pre-commit docs).
+repos:
+  # ── General file hygiene ──────────────────────────────────────────
+  - repo: https://github.com/pre-commit/pre-commit-hooks
+    rev: v6.0.0
+    hooks:
+      - id: trailing-whitespace
+      - id: end-of-file-fixer
+      - id: check-yaml
+        # Helm templates contain Go template syntax that is not valid YAML.
+        exclude: '^chart/templates/'
+      - id: check-json
+      - id: check-merge-conflict
+      - id: check-added-large-files
+
+  # ── golangci-lint (uses .golangci.yaml, same as the CI step) ─────
+  # Keep this rev new enough that its embedded Go satisfies go.mod's `go`
+  # directive: golangci-lint v2 runs with GOTOOLCHAIN=local, so a Go patch
+  # bump in go.mod requires a matching (or newer) golangci-lint release.
+  - repo: https://github.com/golangci/golangci-lint
+    rev: v2.16.0
+    hooks:
+      # Lints the whole repository (like CI) and auto-fixes what it can.
+      - id: golangci-lint-full
+      # Validates .golangci.yaml whenever it changes.
+      - id: golangci-lint-config-verify
+
+  # ── hadolint for the Dockerfile (matches the review-docker CI job) ─
+  # Note: needs the `hadolint` binary on PATH.
+  - repo: https://github.com/hadolint/hadolint
+    rev: v2.15.1
+    hooks:
+      - id: hadolint
+
+  # ── Local hooks: run the exact commands CI runs (via the Makefile), ──
+  # so there is a single source of truth. Requires `go` and `make` on PATH.
+  - repo: local
+    hooks:
+      # Mirrors the "Run govulncheck" step: `make vulncheck`, using the go.mod
+      # toolchain via the go command's auto-switching (same Go as CI).
+      - id: govulncheck
+        name: govulncheck (make vulncheck)
+        description: Mirrors the `Run govulncheck` step in the PR workflow, using the go.mod toolchain
+        entry: make vulncheck
+        language: system
+        pass_filenames: false
+        files: '(^go\.(mod|sum)$|\.go$)'
+
+      # Mirrors the "Run unit tests" step: `make test`, using the go.mod
+      # toolchain via the go command's auto-switching (same Go as CI).
+      - id: go-test
+        name: Run unit tests (make test)
+        description: Mirrors the `Run unit tests` step in the PR workflow, using the go.mod toolchain
+        entry: make test
+        language: system
+        pass_filenames: false
+        files: '(^go\.(mod|sum)$|\.go$)'
