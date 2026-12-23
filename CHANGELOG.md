@@ -11,6 +11,25 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 Please add your changelog entry under this comment in the correct category (Security, Fixed, Added, Changed, Deprecated, Removed - in this order).
 -->
 
+### Fixed
+
+* Exit cleanly when the cloud controller manager options cannot be initialized instead of panicking
+* Avoid duplicate instance matches for nodes with multiple internal IPs and skip failed VM details lookups (#505)
+* InstanceExists() no longer queries VM info with an empty identifier and surfaces VM lookup errors (#502)
+* fix(lbaas): drain ObjectChannel on error to stop goroutine leak (#519)
+
+### Changed
+
+* BREAKING: YAML values for `autoDiscoveryTagPrefix` and `loadBalancerBackoffSteps` in the
+  provider config now take effect. Previously they were silently overridden by the defaults.
+  Environment variables still take precedence over YAML. (#520)
+
+### Removed
+
+* Remove the unused internal `sync` package (dead code, not referenced anywhere)
+
+## [1.6.37] - 2026-11-06
+
 ### Added
 
 * Add http client metrics for requests towards the anexia engine (#390, @koflanx)
@@ -24,7 +43,8 @@ Please add your changelog entry under this comment in the correct category (Secu
 * Apply pending load balancer changes after waiting for progressing resources
 * Handle rate-limiting errors from the Anexia Engine (#382, @nachtjasmin)
 * Bumped Alpine Image
-* InstanceExist() should return false if it was not found by name
+* InstanceExists() should return false if it was not found by name
+* InstanceExists() no longer queries VM info with an empty identifier and surfaces VM lookup errors (#502)
 
 ## [1.5.7] - 2025-01-14
 
