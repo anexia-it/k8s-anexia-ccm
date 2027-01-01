@@ -19,7 +19,7 @@ jobs:
           git diff --exit-code || (echo "The files in this repo are not properly formatted." && exit 1)
 
       - name: Run golangci-lint
-        uses: golangci/golangci-lint-action@v9
+        uses: golangci/golangci-lint-action@v10
 
       - name: Run govulncheck
         run: make vulncheck
